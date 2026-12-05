@@ -7,176 +7,266 @@
 <style>
   *{box-sizing:border-box}
   :root{
-    --ink:#1d1d1f;
-    --muted:#6e6e73;
-    --glass:rgba(255,255,255,.66);
-    --edge:rgba(255,255,255,.75);
-    --shadow:0 18px 40px -18px rgba(20,30,55,.28), 0 2px 6px rgba(20,30,55,.06);
-    --bg1:#eef2f8; --bg2:#e3e9f3; --bg3:#f5ece6;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --ink:#f5f5f7;
-      --muted:#a1a1a6;
-      --glass:rgba(44,46,54,.62);
-      --edge:rgba(255,255,255,.08);
-      --shadow:0 18px 40px -18px rgba(0,0,0,.6);
-      --bg1:#16181d; --bg2:#1c1f26; --bg3:#221e22;
-    }
+    --ink:#2a2140;
+    --muted:#7a7194;
+    --pink:#ff7eb6;
+    --sun:#ffc93c;
+    --mint:#58d6a4;
+    --sky:#6cb8ff;
+    --lilac:#b79cff;
+    --font:ui-rounded,"SF Pro Rounded","Nunito","Quicksand",system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   html,body{margin:0;height:100%;overflow:hidden}
   body{
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    color:var(--ink);
-    background:linear-gradient(160deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    font-family:var(--font);color:var(--ink);
+    background:linear-gradient(160deg,#fff6ec 0%,#f7efff 55%,#eaf7ff 100%);
     -webkit-font-smoothing:antialiased;
   }
 
-  #board{position:fixed;inset:0}
+  /* drifting color blobs */
+  .blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .blobs i{
+    position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;
+    animation:drift 22s ease-in-out infinite alternate;
+  }
+  .blobs i:nth-child(1){width:42vw;height:42vw;left:-8vw;top:-10vw;background:var(--pink)}
+  .blobs i:nth-child(2){width:36vw;height:36vw;right:-6vw;top:20vh;background:var(--sun);animation-duration:28s}
+  .blobs i:nth-child(3){width:40vw;height:40vw;left:30vw;bottom:-18vw;background:var(--mint);animation-duration:26s}
+  .blobs i:nth-child(4){width:24vw;height:24vw;right:20vw;bottom:10vh;background:var(--sky);animation-duration:19s}
+  @keyframes drift{
+    from{transform:translate(0,0) scale(1)}
+    to{transform:translate(4vw,-3vh) scale(1.12)}
+  }
 
-  /* ---- clock (lock-screen style) ---- */
+  .view{position:fixed;inset:0;z-index:1}
+  .view.hidden{display:none !important}
+
+  /* ---------- setup ---------- */
+  #setup{display:grid;place-items:center;padding:24px;overflow:auto}
+  .panel{
+    width:min(560px,100%);
+    background:rgba(255,255,255,.78);
+    border:1px solid rgba(255,255,255,.9);
+    border-radius:32px;
+    padding:36px 36px 32px;
+    box-shadow:0 30px 60px -28px rgba(80,50,120,.35);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    animation:rise .7s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+
+  h1{
+    margin:0;font-size:clamp(48px,8vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1;
+    background:linear-gradient(90deg,var(--pink),var(--lilac),var(--sky));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    display:inline-block;animation:wiggle 3.2s ease-in-out infinite;
+  }
+  @keyframes wiggle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+  .lede{margin:12px 0 26px;color:var(--muted);font-size:17px;line-height:1.45}
+
+  .field{display:block}
+  .field span{display:block;font-weight:700;font-size:15px;margin-bottom:8px}
+  .field em{font-style:normal;font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
+  textarea{
+    width:100%;min-height:170px;resize:vertical;
+    font:600 17px/1.5 var(--font);color:var(--ink);
+    padding:16px 18px;border-radius:20px;border:2px solid #efe6ff;background:#fffdfd;
+    outline:none;transition:border-color .2s, box-shadow .2s;
+  }
+  textarea:focus{border-color:var(--lilac);box-shadow:0 0 0 5px rgba(183,156,255,.25)}
+
+  .row{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:center;justify-content:space-between;margin:22px 0 26px}
+  .seg{display:flex;background:#f3edff;border-radius:999px;padding:4px}
+  .seg button{
+    font:700 15px var(--font);color:var(--muted);background:none;border:0;border-radius:999px;
+    padding:9px 16px;cursor:pointer;transition:transform .25s cubic-bezier(.34,1.56,.64,1), background .2s, color .2s;
+  }
+  .seg button:hover{transform:scale(1.06)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px -4px rgba(80,50,120,.35)}
+
+  .switch{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;cursor:pointer;user-select:none}
+  .switch input{position:absolute;opacity:0;pointer-events:none}
+  .switch span{
+    width:50px;height:30px;border-radius:999px;background:#e4dcf2;position:relative;transition:background .25s;
+  }
+  .switch span::after{
+    content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;
+    box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  .switch input:checked + span{background:var(--mint)}
+  .switch input:checked + span::after{transform:translateX(20px)}
+  .switch input:focus-visible + span{outline:3px solid var(--sky);outline-offset:3px}
+
+  .big{
+    width:100%;font:800 19px var(--font);color:#fff;border:0;cursor:pointer;
+    padding:18px 24px;border-radius:999px;
+    background:linear-gradient(90deg,var(--pink),var(--lilac) 55%,var(--sky));
+    box-shadow:0 16px 30px -12px rgba(160,90,220,.7);
+    transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;
+  }
+  .big:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 22px 34px -12px rgba(160,90,220,.75)}
+  .big:active{transform:scale(.96)}
+
+  /* ---------- board ---------- */
+  #board{position:absolute;inset:0}
   #clock{
-    position:fixed;left:50%;top:clamp(48px,12vh,150px);transform:translateX(-50%);
+    position:absolute;left:50%;top:clamp(40px,10vh,130px);transform:translateX(-50%);
     text-align:center;pointer-events:none;z-index:100;
   }
-  #date{font-size:clamp(15px,1.8vw,22px);font-weight:500;color:var(--muted);letter-spacing:.01em}
+  #date{font-size:clamp(16px,1.9vw,24px);font-weight:700;color:var(--muted)}
   #time{
-    font-size:clamp(68px,10vw,168px);font-weight:200;letter-spacing:-.045em;line-height:1.05;
-    font-variant-numeric:tabular-nums;margin-top:.1em;
+    font-size:clamp(72px,11vw,176px);font-weight:800;letter-spacing:-.04em;line-height:1.02;
+    font-variant-numeric:tabular-nums;
+    background:linear-gradient(90deg,var(--pink),var(--lilac),var(--sky));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
   }
+  #back{
+    position:absolute;right:22px;bottom:22px;z-index:200;
+    width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(255,255,255,.85);color:var(--ink);font-size:22px;
+    box-shadow:0 10px 24px -10px rgba(80,50,120,.45);
+    opacity:0;transform:scale(.8);transition:opacity .4s, transform .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  #back.show,#back:focus-visible{opacity:1;transform:none}
 
-  /* ---- cards ---- */
   .card{
-    position:absolute;left:0;top:0;opacity:0;
-    transition:opacity .9s ease;
+    position:absolute;left:0;top:0;opacity:0;transition:opacity .8s ease;
     cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;will-change:transform;
   }
   .card.in{opacity:1}
   .card.gone{opacity:0;pointer-events:none}
   .card.dragging{cursor:grabbing}
-
   .face{
-    width:var(--w,250px);
-    padding:18px 20px 20px;
-    border-radius:22px;
-    background:var(--glass);
-    border:1px solid var(--edge);
-    box-shadow:var(--shadow);
-    -webkit-backdrop-filter:blur(20px) saturate(1.5);
-    backdrop-filter:blur(20px) saturate(1.5);
+    width:var(--w,250px);padding:22px 24px;border-radius:26px;
+    font-size:var(--fs,26px);font-weight:800;line-height:1.2;letter-spacing:-.01em;
+    background:var(--bg,#ffd6e0);
+    box-shadow:0 2px 0 rgba(255,255,255,.6) inset, 0 18px 30px -14px rgba(80,50,120,.45);
+    animation:wobble var(--wd,5s) ease-in-out infinite;
   }
-  .label{
-    display:flex;align-items:center;gap:7px;
-    font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);
-    text-transform:uppercase;margin-bottom:10px;
-  }
-  .label::before{
-    content:"";width:8px;height:8px;border-radius:50%;background:var(--dot,#0a84ff);
-  }
-  .body{font-size:18px;font-weight:500;line-height:1.35;letter-spacing:-.01em}
-  .quote{font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.02em}
+  .card.in .face{animation:pop .7s cubic-bezier(.34,1.56,.64,1), wobble var(--wd,5s) 0.7s ease-in-out infinite}
+  @keyframes pop{from{transform:scale(.3) rotate(-12deg)}to{transform:scale(1)}}
+  @keyframes wobble{0%,100%{transform:rotate(calc(var(--tilt,0deg) - 1.5deg))}50%{transform:rotate(calc(var(--tilt,0deg) + 1.5deg))}}
 
-  .list{display:flex;flex-direction:column;gap:11px}
-  .list .row{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500}
-  .list .box{
-    width:18px;height:18px;border-radius:50%;flex:0 0 auto;
-    border:1.6px solid var(--muted);
+  @media (prefers-reduced-motion: reduce){
+    .face,h1,.blobs i{animation:none !important}
+    .card{transition-duration:.01s}
   }
-  .list .row.done{color:var(--muted);text-decoration:line-through}
-  .list .row.done .box{background:#34c759;border-color:#34c759}
-
-  @media (prefers-reduced-motion: reduce){ .card{transition-duration:.01s} }
 </style>
 </head>
 <body>
 
-<div id="board" aria-hidden="true"></div>
+<div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
-<div id="clock">
-  <div id="date"></div>
-  <div id="time">--:--</div>
-</div>
+<section id="setup" class="view">
+  <div class="panel">
+    <h1>Scraps</h1>
+    <p class="lede">A playful little board for your office screen. Write a few notes, pick a pace, and let them float by.</p>
 
+    <label class="field">
+      <span>Your notes <em>one per line</em></span>
+      <textarea id="messages" spellcheck="false"></textarea>
+    </label>
+
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Pace" id="speed">
+        <button type="button" data-v="0.5">Chill</button>
+        <button type="button" data-v="1">Bouncy</button>
+        <button type="button" data-v="2">Zoomies</button>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="showClock">
+        <span></span>
+        Show clock
+      </label>
+    </div>
+
+    <button type="button" class="big" id="start">Start the board</button>
+  </div>
+</section>
+
+<section id="board-view" class="view hidden">
+  <div id="board"></div>
+  <div id="clock">
+    <div id="date"></div>
+    <div id="time">--:--</div>
+  </div>
+  <button type="button" id="back" aria-label="Back to setup">⚙</button>
+</section>
 
 <script>
 (() => {
-  /* ---------- content (edit freely) ---------- */
-  const QUOTES = [
-    "Small steps, every day.",
-    "Focus is saying no.",
-    "Done is better than perfect.",
-    "Take the break. It counts.",
-    "Make it simple, then make it lovely.",
-    "Progress, not perfection."
-  ];
-  const LISTS = [
-    { label: "To do",    dot: "#0a84ff", items: ["Review the draft", "Book room 4B", "Reply to Sam"] },
-    { label: "Errands",  dot: "#34c759", items: ["Coffee beans", "Printer paper", "Oat milk"] },
-    { label: "Today",    dot: "#ff9f0a", items: ["Inbox zero (briefly)", "Water the plant", "Lunch at 12:30"] }
-  ];
-
-  /* ---------- tuning ---------- */
+  /* ---------- settings ---------- */
+  const KEY = "scraps-settings";
+  const DEFAULTS = {
+    messages: ["Hi there 👋", "Stretch your legs!", "You're doing great", "Water break? 💧", "Small wins count"],
+    speed: 1,
+    clock: true
+  };
+  const COLORS = ["#ffd6e0", "#ffe7a3", "#c9f5df", "#cfe4ff", "#e5d6ff", "#ffd9bf"];
   const MAX_CARDS = 9;
-  const SPAWN_MIN = 3000, SPAWN_MAX = 6000;     // ms of scene time between spawns
-  const LIFE_MIN = 25000, LIFE_MAX = 45000;     // ms a card lives before fading
+  const SPAWN_MIN = 2800, SPAWN_MAX = 5200;   // ms of scene time between spawns
+  const LIFE_MIN = 25000, LIFE_MAX = 45000;   // ms a card stays before fading
   const EDGE = 24;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const SPEED = reduceMotion ? 0.35 : 1;
 
-  /* ---------- helpers ---------- */
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-  const shuffle = arr => [...arr].sort(() => Math.random() - 0.5);
+  function load() {
+    try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
+    catch { return { ...DEFAULTS }; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
+  }
+  let settings = load();
 
-  const board = document.getElementById("board");
+  /* ---------- elements ---------- */
+  const setupView = document.getElementById("setup");
+  const boardView = document.getElementById("board-view");
+  const boardEl = document.getElementById("board");
   const clockEl = document.getElementById("clock");
   const timeEl = document.getElementById("time");
   const dateEl = document.getElementById("date");
+  const backBtn = document.getElementById("back");
+  const textarea = document.getElementById("messages");
+  const clockToggle = document.getElementById("showClock");
+  const speedBtns = [...document.querySelectorAll("#speed button")];
+  const startBtn = document.getElementById("start");
 
-  /* ---------- card builders ---------- */
-  function buildQuote(face) {
-    face.style.setProperty("--dot", "#64d2ff");
-    face.innerHTML =
-      `<div class="label">Today</div><div class="quote">${pick(QUOTES)}</div>`;
+  /* ---------- setup view ---------- */
+  function fillSetup() {
+    textarea.value = settings.messages.join("\n");
+    clockToggle.checked = !!settings.clock;
+    speedBtns.forEach(b => b.classList.toggle("on", Number(b.dataset.v) === settings.speed));
   }
+  speedBtns.forEach(b => b.addEventListener("click", () => {
+    speedBtns.forEach(x => x.classList.toggle("on", x === b));
+  }));
 
-  function buildList(face) {
-    const l = pick(LISTS);
-    face.style.setProperty("--dot", l.dot);
-    const rows = shuffle(l.items).map((t, i) =>
-      `<div class="row${i === 0 && Math.random() < 0.5 ? " done" : ""}"><span class="box"></span>${t}</div>`
-    ).join("");
-    face.innerHTML = `<div class="label">${l.label}</div><div class="list">${rows}</div>`;
-  }
+  startBtn.addEventListener("click", () => {
+    const lines = textarea.value.split("\n").map(s => s.trim()).filter(Boolean);
+    settings.messages = lines.length ? lines : [...DEFAULTS.messages];
+    settings.clock = clockToggle.checked;
+    const picked = speedBtns.find(b => b.classList.contains("on"));
+    settings.speed = picked ? Number(picked.dataset.v) : 1;
+    save();
+    location.hash = "#play";
+  });
 
-  const BUILDERS = [
-    { weight: 1, fn: buildQuote, width: [240, 270] },
-    { weight: 2, fn: buildList,  width: [240, 270] }
-  ];
-  const POOL = BUILDERS.flatMap(b => Array(b.weight).fill(b));
+  backBtn.addEventListener("click", () => { location.hash = "#setup"; });
 
-  function createCardElement() {
-    const kind = pick(POOL);
-    const el = document.createElement("div");
-    el.className = "card";
-    const face = document.createElement("div");
-    face.className = "face";
-    face.style.setProperty("--w", Math.round(rnd(kind.width[0], kind.width[1])) + "px");
-    el.appendChild(face);
-    kind.fn(face);
-    return el;
-  }
-
-  /* ---------- scene ---------- */
+  /* ---------- scene state ---------- */
   const cards = [];
-  let scenes = 0;        // scene clock in ms; freezes while paused
+  let scenes = 0;          // scene clock in ms; freezes while paused
   let paused = false;
   let nextSpawn = 0;
   let z = 10;
+  let boardActive = false;
 
-  // Cards drift below the clock, never over it.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const speedFactor = () => settings.speed * (reduceMotion ? 0.35 : 1);
+
   function topBound() {
-    return Math.max(EDGE, clockEl.getBoundingClientRect().bottom + 28);
+    return Math.max(EDGE, settings.clock ? clockEl.getBoundingClientRect().bottom + 28 : EDGE);
   }
 
   function render(c) {
@@ -184,18 +274,35 @@
       `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0) rotate(${c.r.toFixed(2)}deg)`;
   }
 
+  function createCardElement() {
+    const el = document.createElement("div");
+    el.className = "card";
+    const face = document.createElement("div");
+    face.className = "face";
+    face.textContent = pick(settings.messages);
+    face.style.setProperty("--w", Math.round(rnd(230, 290)) + "px");
+    face.style.setProperty("--fs", Math.round(rnd(22, 30)) + "px");
+    face.style.setProperty("--bg", pick(COLORS));
+    face.style.setProperty("--tilt", rnd(-4, 4).toFixed(1) + "deg");
+    face.style.setProperty("--wd", rnd(4, 7).toFixed(1) + "s");
+    el.appendChild(face);
+    return el;
+  }
+
   function spawn() {
+    if (!settings.messages.length) return;
     const el = createCardElement();
-    board.appendChild(el);
+    boardEl.appendChild(el);
     const w = el.offsetWidth, h = el.offsetHeight;
     const vw = innerWidth, vh = innerHeight;
+    const top = topBound();
 
     const c = {
       el, w, h,
       x: rnd(EDGE, Math.max(EDGE, vw - w - EDGE)),
-      y: rnd(topBound(), Math.max(topBound(), vh - h - EDGE)),
-      r: rnd(-2.5, 2.5),
-      vx: rnd(-8, 8), vy: rnd(-5, 5), vr: rnd(-0.4, 0.4),
+      y: rnd(top, Math.max(top, vh - h - EDGE)),
+      r: rnd(-4, 4),
+      vx: rnd(-8, 8), vy: rnd(-5, 5), vr: rnd(-0.5, 0.5),
       born: scenes, life: rnd(LIFE_MIN, LIFE_MAX),
       leaving: false, removeAt: 0,
       dragging: false, ox: 0, oy: 0
@@ -233,8 +340,13 @@
     requestAnimationFrame(() => el.classList.add("in"));
   }
 
+  function clearCards() {
+    for (const c of cards) c.el.remove();
+    cards.length = 0;
+  }
+
   function step(dt) {
-    const k = (dt / 1000) * SPEED;
+    const k = (dt / 1000) * speedFactor();
     const vw = innerWidth, vh = innerHeight;
 
     for (let i = cards.length - 1; i >= 0; i--) {
@@ -247,10 +359,10 @@
 
         const minY = topBound();
         const maxX = vw - c.w - EDGE, maxY = Math.max(minY, vh - c.h - EDGE);
-        if (c.x < EDGE)  { c.x = EDGE;                 c.vx =  Math.abs(c.vx); }
-        if (c.x > maxX)  { c.x = Math.max(EDGE, maxX); c.vx = -Math.abs(c.vx); }
-        if (c.y < minY)  { c.y = minY;                 c.vy =  Math.abs(c.vy); }
-        if (c.y > maxY)  { c.y = maxY;                 c.vy = -Math.abs(c.vy); }
+        if (c.x < EDGE) { c.x = EDGE;                  c.vx =  Math.abs(c.vx); }
+        if (c.x > maxX) { c.x = Math.max(EDGE, maxX);  c.vx = -Math.abs(c.vx); }
+        if (c.y < minY) { c.y = minY;                  c.vy =  Math.abs(c.vy); }
+        if (c.y > maxY) { c.y = maxY;                  c.vy = -Math.abs(c.vy); }
       }
 
       if (!c.leaving && scenes - c.born > c.life) {
@@ -280,17 +392,51 @@
     dateEl.textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   }
 
-  /* ---------- keys (silent, no popups) ---------- */
+  /* ---------- views ---------- */
+  function showRoute() {
+    const playing = location.hash === "#play";
+    if (playing && !boardActive) {
+      boardActive = true;
+      clearCards();
+      clockEl.style.display = settings.clock ? "" : "none";
+      setupView.classList.add("hidden");
+      boardView.classList.remove("hidden");
+      nextSpawn = scenes;
+      for (let i = 0; i < 5; i++) spawn();
+      nextSpawn = scenes + rnd(SPAWN_MIN, SPAWN_MAX);
+    } else if (!playing && boardActive) {
+      boardActive = false;
+      clearCards();
+      boardView.classList.add("hidden");
+      setupView.classList.remove("hidden");
+      fillSetup();
+    } else if (!playing) {
+      setupView.classList.remove("hidden");
+      boardView.classList.add("hidden");
+      fillSetup();
+    }
+  }
+  addEventListener("hashchange", showRoute);
+
+  /* show the gear briefly after mouse movement, no text */
+  let backTimer = 0;
+  addEventListener("pointermove", () => {
+    if (!boardActive) return;
+    backBtn.classList.add("show");
+    clearTimeout(backTimer);
+    backTimer = setTimeout(() => backBtn.classList.remove("show"), 2500);
+  });
+
+  /* ---------- keys ---------- */
   addEventListener("keydown", e => {
-    if (e.key === " ") {
-      e.preventDefault();
-      paused = !paused;
-    } else if (e.key === "n" || e.key === "N") {
-      spawn();
-    } else if (e.key === "f" || e.key === "F") {
+    if (!boardActive) return;
+    if (e.key === " ") { e.preventDefault(); paused = !paused; }
+    else if (e.key === "n" || e.key === "N") { spawn(); }
+    else if (e.key === "f" || e.key === "F") {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.();
     }
+    else if (e.key === "Escape") { location.hash = "#setup"; }
   });
 
   /* ---------- loop ---------- */
@@ -298,7 +444,7 @@
   function frame(now) {
     const dt = Math.min(64, now - last);
     last = now;
-    if (!paused) {
+    if (boardActive && !paused) {
       scenes += dt;
       step(dt);
     }
@@ -306,10 +452,10 @@
   }
 
   /* ---------- start ---------- */
+  fillSetup();
   tickClock();
   setInterval(tickClock, 1000);
-  for (let i = 0; i < 6; i++) spawn();
-  nextSpawn = rnd(SPAWN_MIN, SPAWN_MAX);
+  showRoute();
   requestAnimationFrame(frame);
 })();
 </script>
