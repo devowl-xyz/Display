@@ -101,14 +101,6 @@
 <script>
 (() => {
   /* ---------- content (edit freely) ---------- */
-  const NOTES = [
-    { label: "Reminder", dot: "#0a84ff", text: "Call back about the invoice" },
-    { label: "Note",     dot: "#ff9f0a", text: "Standup moved to 9:15 in the kitchen" },
-    { label: "Done",     dot: "#34c759", text: "Shipped the new onboarding" },
-    { label: "Heads up", dot: "#ff453a", text: "Printer 2 is out. Use printer 1." },
-    { label: "Reminder", dot: "#0a84ff", text: "Pick up the parcel at reception" },
-    { label: "Note",     dot: "#ff9f0a", text: "Fridge B is cleared out on Friday" },
-  ];
   const QUOTES = [
     "Small steps, every day.",
     "Focus is saying no.",
@@ -142,13 +134,6 @@
   const dateEl = document.getElementById("date");
 
   /* ---------- card builders ---------- */
-  function buildNote(face) {
-    const n = pick(NOTES);
-    face.style.setProperty("--dot", n.dot);
-    face.innerHTML =
-      `<div class="label">${n.label}</div><div class="body">${n.text}</div>`;
-  }
-
   function buildQuote(face) {
     face.style.setProperty("--dot", "#64d2ff");
     face.innerHTML =
@@ -165,7 +150,6 @@
   }
 
   const BUILDERS = [
-    { weight: 3, fn: buildNote,  width: [230, 260] },
     { weight: 1, fn: buildQuote, width: [240, 270] },
     { weight: 2, fn: buildList,  width: [240, 270] }
   ];
