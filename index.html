@@ -209,9 +209,15 @@
   const EDGE = 24;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Sample notes that earlier builds saved into browsers. Dropped on load.
+  const OLD_SAMPLES = ["Hi there 👋", "Stretch your legs!", "You're doing great", "Water break? 💧", "Small wins count"];
+
   function load() {
-    try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
-    catch { return { ...DEFAULTS }; }
+    try {
+      const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+      if (saved.messages.join("\n") === OLD_SAMPLES.join("\n")) saved.messages = [];
+      return saved;
+    } catch { return { ...DEFAULTS }; }
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
