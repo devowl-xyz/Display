@@ -45,15 +45,6 @@
     font-variant-numeric:tabular-nums;margin-top:.1em;
   }
 
-  #hint{
-    position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:100;
-    padding:8px 16px;border-radius:999px;font-size:13px;color:var(--muted);
-    background:var(--glass);border:1px solid var(--edge);
-    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
-    opacity:0;transition:opacity .6s ease;pointer-events:none;white-space:nowrap;
-  }
-  #hint.show{opacity:1}
-
   /* ---- cards ---- */
   .card{
     position:absolute;left:0;top:0;opacity:0;
@@ -106,7 +97,6 @@
   <div id="time">--:--</div>
 </div>
 
-<div id="hint"></div>
 
 <script>
 (() => {
@@ -152,8 +142,6 @@
   const clockEl = document.getElementById("clock");
   const timeEl = document.getElementById("time");
   const dateEl = document.getElementById("date");
-  const hint = document.getElementById("hint");
-  const HINT_TEXT = "Drag cards  ·  Space pause  ·  N new card  ·  F fullscreen";
 
   /* ---------- card builders ---------- */
   function buildNote(face) {
@@ -203,7 +191,6 @@
   let paused = false;
   let nextSpawn = 0;
   let z = 10;
-  let hintTimer = 0;
 
   // Cards drift below the clock, never over it.
   function topBound() {
@@ -311,27 +298,16 @@
     dateEl.textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
   }
 
-  /* ---------- hint + keys ---------- */
-  function flashHint(text) {
-    hint.textContent = text;
-    hint.classList.add("show");
-    clearTimeout(hintTimer);
-    hintTimer = setTimeout(() => hint.classList.remove("show"), 3500);
-  }
-
+  /* ---------- keys (silent, no popups) ---------- */
   addEventListener("keydown", e => {
     if (e.key === " ") {
       e.preventDefault();
       paused = !paused;
-      flashHint(paused ? "Paused  ·  Space to resume" : "Running");
     } else if (e.key === "n" || e.key === "N") {
       spawn();
-      flashHint("New card");
     } else if (e.key === "f" || e.key === "F") {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.();
-    } else {
-      flashHint(HINT_TEXT);
     }
   });
 
@@ -352,7 +328,6 @@
   setInterval(tickClock, 1000);
   for (let i = 0; i < 6; i++) spawn();
   nextSpawn = rnd(SPAWN_MIN, SPAWN_MAX);
-  flashHint(HINT_TEXT);
   requestAnimationFrame(frame);
 })();
 </script>
