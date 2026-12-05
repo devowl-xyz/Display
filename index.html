@@ -299,7 +299,10 @@
   const shapes = [];
   const SHAPE_RESTITUTION = 0.85;   // bounciness off walls and each other
   const SHAPE_DRAG = 0.25;          // fraction of speed lost per second
-  const MIN_SPEED = 16;             // px/s, so shapes never fully stop
+  const GRAVITY = 1400;             // px/s^2, pulls shapes down
+  const FLOOR_RESTITUTION = 0.55;   // bounce off the floor or banner
+  const GROUND_FRICTION = 0.02;     // how quickly sliding stops on the floor (per second)
+  const REST_NUDGE_AFTER = 6;       // seconds a shape rests before a small hop (Infinity to turn off)
   const MAX_SPEED = 1400;           // px/s cap for throws
 
   function renderShape(s) {
@@ -399,19 +402,14 @@
     const floor = floorY();
     const damp = Math.pow(1 - SHAPE_DRAG, realK);
 
-    // integrate
+    // integrate: gravity, motion, then air drag
     for (const s of shapes) {
       if (s.dragging) continue;
+      s.vy += GRAVITY * k;
       s.x += s.vx * k;
       s.y += s.vy * k;
       s.a += s.va * k;
       s.vx *= damp; s.vy *= damp; s.va *= damp;
-      const sp = Math.hypot(s.vx, s.vy);
-      if (sp < MIN_SPEED) {
-        const th = sp > 1e-3 ? Math.atan2(s.vy, s.vx) : rnd(0, Math.PI * 2);
-        s.vx = Math.cos(th) * MIN_SPEED;
-        s.vy = Math.sin(th) * MIN_SPEED;
-      }
     }
 
     // shape-to-shape collisions (circles at the shape centers)
@@ -454,16 +452,36 @@
       }
     }
 
-    // walls: left, right, top, and the banner along the bottom
+    // walls: left, right, top, and the floor (screen bottom or the banner)
     for (const s of shapes) {
       if (s.dragging) continue;
       const maxX = Math.max(0, vw - s.size);
-      const maxY = Math.max(0, floor - s.size);
+      const maxY = Math.max(0, floor - s.size * 1.21);   // 1.21 = room for the shape's corners when rotated
       if (s.x < 0)    { s.x = 0;    s.vx =  Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
       if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
-      if (s.y < 0)    { s.y = 0;    s.vy =  Math.abs(s.vy) * SHAPE_RESTITUTION; s.va *= 0.8; }
-      if (s.y > maxY) { s.y = maxY; s.vy = -Math.abs(s.vy) * SHAPE_RESTITUTION; s.va *= 0.8; }
+      if (s.y < 0)    { s.y = 0;    s.vy =  Math.abs(s.vy) * SHAPE_RESTITUTION; }
+      if (s.y > maxY) {
+        s.y = maxY;
+        const bounce = Math.abs(s.vy) * FLOOR_RESTITUTION;
+        s.vy = bounce < 40 ? 0 : -bounce;          // settle instead of jittering
+        s.vx *= Math.pow(GROUND_FRICTION, realK);
+        s.va *= Math.pow(GROUND_FRICTION, realK);
+      }
       renderShape(s);
+    }
+
+    // a shape that has been resting for a while gets a small hop
+    for (const s of shapes) {
+      if (s.dragging) continue;
+      const onFloor = s.y >= floor - s.size * 1.21 - 0.5;
+      const still = onFloor && Math.hypot(s.vx, s.vy) < 12;
+      s.rest = still ? (s.rest || 0) + realK : 0;
+      if (s.rest > REST_NUDGE_AFTER) {
+        s.vy = -rnd(500, 800);
+        s.vx = rnd(-220, 220);
+        s.va = rnd(-120, 120);
+        s.rest = 0;
+      }
     }
   }
 
