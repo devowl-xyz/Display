@@ -20,13 +20,9 @@
   .view.hidden{display:none !important}
 
   /* ---------- shapes ---------- */
-  .shape{position:absolute;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;width:var(--s,120px);height:var(--s,120px)}
+  .shape{position:absolute;left:0;top:0;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;width:var(--s,120px);height:var(--s,120px)}
   .shape.dragging{cursor:grabbing}
-  .shape svg{display:block;width:100%;height:100%;fill:currentColor;pointer-events:none;animation:drift var(--d,14s) ease-in-out infinite alternate}
-  @keyframes drift{
-    from{transform:translate(0,0) rotate(var(--r,0deg))}
-    to{transform:translate(var(--dx,16px),var(--dy,-20px)) rotate(calc(var(--r,0deg) + 40deg))}
-  }
+  .shape svg{display:block;width:100%;height:100%;fill:currentColor;pointer-events:none}
 
   /* ---------- setup ---------- */
   #setup{
@@ -262,41 +258,148 @@
   backBtn.addEventListener("click", () => { location.hash = "#setup"; });
 
   /* ---------- decorative shapes ---------- */
+  /* ---------- shapes with physics ---------- */
+  const shapes = [];
+  const SHAPE_RESTITUTION = 0.85;   // bounciness off walls and each other
+  const SHAPE_DRAG = 0.25;          // fraction of speed lost per second
+  const MIN_SPEED = 16;             // px/s, so shapes never fully stop
+  const MAX_SPEED = 1400;           // px/s cap for throws
+
+  function renderShape(s) {
+    s.el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) rotate(${s.a.toFixed(2)}deg)`;
+  }
+
   function buildDeco() {
     const colors = ["#e8ff2e", "#ffffff", "#2f5bff"];
+    const vw = innerWidth, vh = innerHeight;
     for (let i = 0; i < 9; i++) {
-      const s = document.createElement("div");
-      s.className = "shape";
-      s.innerHTML = svg(pick(GLYPHS), "");
-      s.addEventListener("pointerdown", e => {
+      const el = document.createElement("div");
+      el.className = "shape";
+      el.innerHTML = svg(pick(GLYPHS), "");
+      const size = Math.round(rnd(60, 150));
+      el.style.setProperty("--s", size + "px");
+      el.style.color = pick(colors);
+      const s = {
+        el, size, r: size * 0.42,
+        x: rnd(0, Math.max(0, vw - size)), y: rnd(0, Math.max(0, vh - size)),
+        vx: rnd(-60, 60), vy: rnd(-60, 60),
+        a: rnd(-40, 40), va: rnd(-30, 30),
+        dragging: false, ox: 0, oy: 0, trail: []
+      };
+      shapes.push(s);
+      decoEl.appendChild(el);
+      renderShape(s);
+
+      el.addEventListener("pointerdown", e => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
-        const ox = e.clientX - s.offsetLeft, oy = e.clientY - s.offsetTop;
-        s.classList.add("dragging");
-        s.setPointerCapture(e.pointerId);
-        const move = ev => {
-          s.style.left = (ev.clientX - ox) + "px";
-          s.style.top = (ev.clientY - oy) + "px";
-        };
-        const up = () => {
-          s.classList.remove("dragging");
-          s.removeEventListener("pointermove", move);
-          s.removeEventListener("pointerup", up);
-          s.removeEventListener("pointercancel", up);
-        };
-        s.addEventListener("pointermove", move);
-        s.addEventListener("pointerup", up);
-        s.addEventListener("pointercancel", up);
+        s.dragging = true;
+        s.ox = e.clientX - s.x;
+        s.oy = e.clientY - s.y;
+        s.vx = s.vy = s.va = 0;
+        s.trail = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+        el.classList.add("dragging");
+        el.setPointerCapture(e.pointerId);
         e.preventDefault();
       });
-      s.style.left = rnd(0, 92).toFixed(1) + "%";
-      s.style.top = rnd(0, 88).toFixed(1) + "%";
-      s.style.color = pick(colors);
-      s.style.setProperty("--s", Math.round(rnd(60, 150)) + "px");
-      s.style.setProperty("--r", Math.round(rnd(-40, 40)) + "deg");
-      s.style.setProperty("--dx", Math.round(rnd(-30, 30)) + "px");
-      s.style.setProperty("--dy", Math.round(rnd(-30, 30)) + "px");
-      s.style.setProperty("--d", rnd(10, 20).toFixed(1) + "s");
-      decoEl.appendChild(s);
+      el.addEventListener("pointermove", e => {
+        if (!s.dragging) return;
+        s.x = e.clientX - s.ox;
+        s.y = e.clientY - s.oy;
+        const now = performance.now();
+        s.trail.push({ x: e.clientX, y: e.clientY, t: now });
+        while (s.trail.length > 2 && now - s.trail[0].t > 100) s.trail.shift();
+        renderShape(s);
+      });
+      const release = () => {
+        if (!s.dragging) return;
+        s.dragging = false;
+        el.classList.remove("dragging");
+        // throw: average velocity over the last ~100ms of pointer motion
+        const now = performance.now();
+        const first = s.trail[0], last = s.trail[s.trail.length - 1];
+        if (first && last && last !== first && now - last.t < 80) {
+          const secs = Math.max(0.016, (last.t - first.t) / 1000);
+          s.vx = clamp((last.x - first.x) / secs, -MAX_SPEED, MAX_SPEED);
+          s.vy = clamp((last.y - first.y) / secs, -MAX_SPEED, MAX_SPEED);
+        }
+        s.trail = [];
+      };
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+    }
+  }
+
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+  function stepShapes(dt) {
+    const k = dt / 1000;
+    const vw = innerWidth, vh = innerHeight;
+    const damp = Math.pow(1 - SHAPE_DRAG, k);
+
+    // integrate
+    for (const s of shapes) {
+      if (s.dragging) continue;
+      s.x += s.vx * k;
+      s.y += s.vy * k;
+      s.a += s.va * k;
+      s.vx *= damp; s.vy *= damp; s.va *= damp;
+      const sp = Math.hypot(s.vx, s.vy);
+      if (sp < MIN_SPEED) {
+        const th = sp > 1e-3 ? Math.atan2(s.vy, s.vx) : rnd(0, Math.PI * 2);
+        s.vx = Math.cos(th) * MIN_SPEED;
+        s.vy = Math.sin(th) * MIN_SPEED;
+      }
+    }
+
+    // shape-to-shape collisions (circles at the shape centers)
+    for (let i = 0; i < shapes.length; i++) {
+      for (let j = i + 1; j < shapes.length; j++) {
+        const a = shapes[i], b = shapes[j];
+        let dx = (b.x + b.size / 2) - (a.x + a.size / 2);
+        let dy = (b.y + b.size / 2) - (a.y + a.size / 2);
+        let d = Math.hypot(dx, dy);
+        const min = a.r + b.r;
+        if (d >= min) continue;
+        if (d < 1e-3) { dx = 1; dy = 0; d = 1; }
+        const nx = dx / d, ny = dy / d;
+
+        // mass ~ area; a grabbed shape acts as immovable
+        const ia = a.dragging ? 0 : 1 / (a.size * a.size);
+        const ib = b.dragging ? 0 : 1 / (b.size * b.size);
+        const sum = ia + ib;
+        if (sum === 0) continue;
+
+        // push apart so they no longer overlap
+        const overlap = min - d;
+        a.x -= nx * overlap * (ia / sum);
+        a.y -= ny * overlap * (ia / sum);
+        b.x += nx * overlap * (ib / sum);
+        b.y += ny * overlap * (ib / sum);
+
+        // bounce: impulse along the normal, if they are moving toward each other
+        const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+        const vn = rvx * nx + rvy * ny;
+        if (vn < 0) {
+          const imp = -(1 + SHAPE_RESTITUTION) * vn / sum;
+          a.vx -= imp * nx * ia; a.vy -= imp * ny * ia;
+          b.vx += imp * nx * ib; b.vy += imp * ny * ib;
+          // glancing hits set the shapes spinning
+          const vt = -rvx * ny + rvy * nx;
+          a.va = clamp(a.va - vt * 0.05, -240, 240);
+          b.va = clamp(b.va + vt * 0.05, -240, 240);
+        }
+      }
+    }
+
+    // walls
+    for (const s of shapes) {
+      if (s.dragging) continue;
+      const maxX = Math.max(0, vw - s.size), maxY = Math.max(0, vh - s.size);
+      if (s.x < 0)    { s.x = 0;    s.vx =  Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
+      if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
+      if (s.y < 0)    { s.y = 0;    s.vy =  Math.abs(s.vy) * SHAPE_RESTITUTION; s.va *= 0.8; }
+      if (s.y > maxY) { s.y = maxY; s.vy = -Math.abs(s.vy) * SHAPE_RESTITUTION; s.va *= 0.8; }
+      renderShape(s);
     }
   }
 
@@ -403,6 +506,7 @@
   }
 
   function step(dt) {
+    stepShapes(dt);
     const k = (dt / 1000) * speedFactor();
     const vw = innerWidth, vh = innerHeight;
 
