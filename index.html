@@ -198,7 +198,7 @@
   /* ---------- settings ---------- */
   const KEY = "scraps-settings";
   const DEFAULTS = {
-    messages: ["Hi there 👋", "Stretch your legs!", "You're doing great", "Water break? 💧", "Small wins count"],
+    messages: [],
     speed: 1,
     clock: true
   };
@@ -243,7 +243,7 @@
 
   startBtn.addEventListener("click", () => {
     const lines = textarea.value.split("\n").map(s => s.trim()).filter(Boolean);
-    settings.messages = lines.length ? lines : [...DEFAULTS.messages];
+    settings.messages = lines;
     settings.clock = clockToggle.checked;
     const picked = speedBtns.find(b => b.classList.contains("on"));
     settings.speed = picked ? Number(picked.dataset.v) : 1;
