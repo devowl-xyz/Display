@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scraps</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(1200px 800px at 20% 10%, rgba(255,255,255,.14), transparent 60%),
+      radial-gradient(900px 700px at 90% 100%, rgba(0,0,0,.28), transparent 60%),
+      #9c7650;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color:#2d2418;
+  }
+  /* faint cork speckle */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+    background-image:
+      radial-gradient(rgba(60,35,10,.5) .6px, transparent .7px),
+      radial-gradient(rgba(255,240,210,.4) .6px, transparent .8px);
+    background-size:7px 7px, 11px 13px;
+    background-position:0 0, 3px 5px;
+  }
+
+  #board{position:fixed;inset:0}
+
+  /* ---- clock ---- */
+  #clock{
+    position:fixed;left:clamp(24px,4vw,64px);top:clamp(20px,4vh,56px);z-index:100;
+    color:#fbf1de;text-shadow:0 2px 12px rgba(0,0,0,.35);pointer-events:none;
+  }
+  #time{font-size:clamp(64px,10vw,150px);font-weight:300;letter-spacing:-.02em;line-height:1}
+  #date{font-size:clamp(16px,2vw,26px);opacity:.92;margin-top:.45em;letter-spacing:.02em}
+  #brand{
+    position:fixed;left:clamp(24px,4vw,64px);bottom:20px;z-index:100;
+    color:#fbf1de;opacity:.6;font-size:12px;letter-spacing:.35em;text-transform:uppercase;
+    text-shadow:0 1px 6px rgba(0,0,0,.35);pointer-events:none;
+  }
+  #hint{
+    position:fixed;right:24px;bottom:20px;z-index:100;color:#fbf1de;font-size:13px;
+    letter-spacing:.04em;opacity:0;transition:opacity .8s;pointer-events:none;
+    text-shadow:0 1px 6px rgba(0,0,0,.4);
+  }
+  #hint.show{opacity:.9}
+
+  /* ---- scraps ---- */
+  .scrap{
+    position:absolute;left:0;top:0;opacity:0;
+    transition:opacity .9s ease;
+    cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;
+    will-change:transform;
+  }
+  .scrap.in{opacity:1}
+  .scrap.gone{opacity:0;pointer-events:none}
+  .scrap.dragging{cursor:grabbing}
+
+  .paper{
+    position:relative;padding:18px 20px;
+    box-shadow:0 1px 1px rgba(0,0,0,.12), 0 10px 20px -8px rgba(40,20,0,.5);
+    border-radius:2px 3px 2px 4px;
+  }
+  .paper p{margin:0}
+  .hand{
+    font-family:"Segoe Print","Bradley Hand","Chalkboard SE","Comic Sans MS",cursive;
+    font-size:22px;line-height:1.25;
+  }
+  .c-yellow{background:#fbef9b}
+  .c-pink{background:#f7c6cf}
+  .c-blue{background:#bfdcf5}
+  .c-green{background:#c9ebc0}
+  .c-white{background:#fbfaf5}
+
+  .tape::before{
+    content:"";position:absolute;left:50%;top:-12px;width:86px;height:24px;margin-left:-43px;
+    background:rgba(245,240,220,.6);box-shadow:0 1px 2px rgba(0,0,0,.08);
+    transform:rotate(var(--tape,-3deg));
+  }
+
+  /* ruled notebook page */
+  .note{
+    background-color:#fdfdf7;
+    background-image:repeating-linear-gradient(to bottom, transparent 0 27px, #a9c6e6 27px 28px);
+    padding:22px 22px 22px 46px;
+  }
+  .note::before{
+    content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;background:#e8a0a0;
+  }
+  .note .hand{line-height:28px;font-size:20px}
+
+  /* till receipt */
+  .receipt{
+    background:#fffdf6;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;
+    padding:16px 16px 22px;line-height:1.55;
+  }
+  .receipt::after{
+    content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;
+    background:
+      linear-gradient(-45deg,#fffdf6 50%,transparent 50%) 0 0/10px 8px,
+      linear-gradient(45deg,#fffdf6 50%,transparent 50%) 0 0/10px 8px;
+  }
+  .receipt .row{display:flex;justify-content:space-between;gap:12px}
+  .receipt .center{text-align:center}
+  .receipt hr{border:0;border-top:1px dashed #9a9a8a;margin:8px 0}
+
+  /* index card */
+  .card{background:#fff;border-top:9px solid #8fbde3}
+  .card .hand{margin-bottom:6px}
+  .card .item{font-size:19px}
+
+  /* doodle */
+  .doodle{text-align:center}
+  .doodle svg{
+    display:block;width:110px;height:110px;margin:0 auto;
+    fill:none;stroke:#2b2b2b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .scrap{transition-duration:.01s}
+  }
+</style>
+</head>
+<body>
+
+<div id="board" aria-hidden="true"></div>
+
+<div id="clock" aria-live="off">
+  <div id="time">--:--</div>
+  <div id="date"></div>
+</div>
+
+<div id="brand">scraps</div>
+<div id="hint"></div>
+
+<script>
+(() => {
+  /* ---------- content (edit freely) ---------- */
+  const SHEET = [
+    "reply all?? no.",
+    "the good stapler is missing again",
+    "Q3 numbers: ask Dana before Thursday",
+    "coffee run, who's in?",
+    "DO NOT microwave fish. (we've been over this)",
+    "remember to water the fern",
+    "meeting moved to 3:30 (again)",
+    "printer 2 is haunted. use printer 1.",
+    "ideas parking lot: ________",
+    "lunch: leftover lasagna in fridge B",
+    "the plant is thriving. don't ask how.",
+    "standup 9:15, kitchen",
+    "pick up the parcel at reception",
+    "bring charger. bring snacks.",
+    "we shipped it!!",
+    "tiny win: inbox at zero (briefly)",
+    "ask facilities about the flickering light",
+    "you are doing fine. honestly.",
+    "keep the door closed, it's cold",
+    "Dana owes us a cake",
+    "take breaks. actually take them.",
+    "the whiteboard is sacred. do not erase.",
+    "offsite vote: the lake or the hills?",
+    "blue pens only (red is for emergencies)",
+    "tea drawer: out of green again",
+    "no meetings Thursday afternoon",
+    "who took the last oat milk",
+    "that's a problem for future us"
+  ];
+  const TODO = ["email the vendor", "book room 4B", "reorder paper", "call back re: invoice", "label the cables", "water the fern", "reply to Sam"];
+  const CAPTIONS = ["a diagram, roughly", "do not touch", "v2 (final)", "ideas", "??", "see me", "later!", "this is fine"];
+  const RECEIPT_ITEMS = ["coffee x2", "staples (box)", "good pens x3", "biscuits", "sticky notes", "tape (the good one)", "spare charger"];
+  const DOODLES = {
+    smile: '<circle cx="40" cy="40" r="26"/><path d="M29 47 q11 11 22 0"/><circle cx="32" cy="34" r="1.6"/><circle cx="48" cy="34" r="1.6"/>',
+    sun:   '<circle cx="40" cy="40" r="13"/><path d="M40 10v8M40 62v8M10 40h8M62 40h8M19 19l6 6M55 55l6 6M61 19l-6 6M25 55l-6 6"/>',
+    arrow: '<path d="M12 58 C30 40 42 30 66 18"/><path d="M52 16 L66 18 L62 31"/>',
+    star:  '<path d="M40 12 L46 31 L66 31 L50 43 L56 62 L40 50 L24 62 L30 43 L14 31 L34 31 Z"/>',
+    cloud: '<path d="M22 56 h38 a10 10 0 0 0 0-20 a14 14 0 0 0-27-4 a10 10 0 0 0-11 24 z"/>',
+    box:   '<rect x="18" y="22" width="44" height="36"/><path d="M18 34 h44 M40 22 v36"/>'
+  };
+  const STICKY_COLORS = ["yellow", "yellow", "pink", "blue", "green"];
+
+  /* ---------- tuning ---------- */
+  const MAX_SCRAPS = 14;
+  const SPAWN_MIN = 2500, SPAWN_MAX = 5000;     // ms of scene time between spawns
+  const LIFE_MIN = 22000, LIFE_MAX = 40000;     // ms a scrap lives before fading
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SPEED = reduceMotion ? 0.35 : 1;
+  const EDGE = 16;
+
+  /* ---------- helpers ---------- */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const money = () => (rnd(0.8, 12)).toFixed(2);
+
+  const board = document.getElementById("board");
+  const timeEl = document.getElementById("time");
+  const dateEl = document.getElementById("date");
+  const hint = document.getElementById("hint");
+  const HINT_TEXT = "space pause  ·  n new scrap  ·  f fullscreen  ·  drag scraps around";
+
+  /* ---------- scrap builders ---------- */
+  function buildSticky(paper, w) {
+    paper.classList.add("c-" + pick(STICKY_COLORS));
+    paper.style.width = w + "px";
+    paper.innerHTML = `<p class="hand">${pick(SHEET)}</p>`;
+  }
+
+  function buildNote(paper, w) {
+    paper.classList.add("note");
+    paper.style.width = w + "px";
+    paper.innerHTML = `<p class="hand">${pick(SHEET)}</p>`;
+  }
+
+  function buildReceipt(paper, w) {
+    paper.classList.add("receipt");
+    paper.style.width = w + "px";
+    const items = [...RECEIPT_ITEMS].sort(() => Math.random() - 0.5).slice(0, 3);
+    const rows = items.map(name => `<div class="row"><span>${name}</span><span>${money()}</span></div>`).join("");
+    const total = (rnd(5, 30)).toFixed(2);
+    paper.innerHTML =
+      `<div class="center"><b>SCRAPS &amp; CO.</b></div><hr>${rows}<hr>` +
+      `<div class="row"><b>TOTAL</b><b>${total}</b></div>` +
+      `<div class="center" style="margin-top:6px">thank you, come again</div>`;
+  }
+
+  function buildCard(paper, w) {
+    paper.classList.add("card", "tape");
+    paper.style.setProperty("--tape", rnd(-4, 4).toFixed(1) + "deg");
+    paper.style.width = w + "px";
+    const heading = pick(["TODO", "DO LATER", "MAYBE"]);
+    const items = [...TODO].sort(() => Math.random() - 0.5).slice(0, 3)
+      .map(t => `<p class="hand item">☐ ${t}</p>`).join("");
+    paper.innerHTML = `<p class="hand"><b>${heading}</b></p>${items}`;
+  }
+
+  function buildDoodle(paper, w) {
+    paper.classList.add("doodle", "c-" + pick(["white", "blue", "yellow"]), "tape");
+    paper.style.setProperty("--tape", rnd(-5, 5).toFixed(1) + "deg");
+    paper.style.width = w + "px";
+    const name = pick(Object.keys(DOODLES));
+    paper.innerHTML =
+      `<svg viewBox="0 0 80 80">${DOODLES[name]}</svg>` +
+      `<p class="hand" style="font-size:18px;margin-top:6px">${pick(CAPTIONS)}</p>`;
+  }
+
+  const BUILDERS = [
+    [3, buildSticky, [170, 200]],
+    [2, buildNote,   [210, 240]],
+    [1, buildReceipt,[160, 176]],
+    [1, buildCard,   [200, 230]],
+    [2, buildDoodle, [170, 190]]
+  ];
+  const POOL = BUILDERS.flatMap(([weight, fn, range]) => Array(weight).fill({ fn, range }));
+
+  function createScrapElement() {
+    const { fn, range } = pick(POOL);
+    const el = document.createElement("div");
+    el.className = "scrap";
+    const paper = document.createElement("div");
+    paper.className = "paper";
+    el.appendChild(paper);
+    fn(paper, Math.round(rnd(range[0], range[1])));
+    return el;
+  }
+
+  /* ---------- scene ---------- */
+  const scraps = [];
+  let scenes = 0;          // scene clock in ms; freezes while paused
+  let paused = false;
+  let nextSpawn = 0;
+  let z = 10;
+  let hintTimer = 0;
+
+  function render(s) {
+    s.el.style.transform =
+      `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) rotate(${s.r.toFixed(2)}deg)`;
+  }
+
+  function spawn() {
+    const el = createScrapElement();
+    board.appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const vw = innerWidth, vh = innerHeight;
+
+    const s = {
+      el, w, h,
+      x: rnd(EDGE, Math.max(EDGE, vw - w - EDGE)),
+      y: rnd(EDGE, Math.max(EDGE, vh - h - EDGE)),
+      r: rnd(-7, 7),
+      vx: rnd(-9, 9), vy: rnd(-6, 6), vr: rnd(-1.1, 1.1),
+      born: scenes, life: rnd(LIFE_MIN, LIFE_MAX),
+      leaving: false, removeAt: 0,
+      dragging: false, ox: 0, oy: 0
+    };
+    scraps.push(s);
+    render(s);
+    el.style.zIndex = ++z;
+
+    el.addEventListener("pointerdown", e => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      s.dragging = true;
+      s.ox = e.clientX - s.x;
+      s.oy = e.clientY - s.y;
+      el.classList.add("dragging");
+      el.style.zIndex = ++z;
+      el.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    el.addEventListener("pointermove", e => {
+      if (!s.dragging) return;
+      s.x = e.clientX - s.ox;
+      s.y = e.clientY - s.oy;
+      render(s);
+    });
+    const release = () => {
+      if (!s.dragging) return;
+      s.dragging = false;
+      el.classList.remove("dragging");
+      s.vx = rnd(-6, 6);
+      s.vy = rnd(-4, 4);
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+
+    requestAnimationFrame(() => el.classList.add("in"));
+  }
+
+  function step(dt) {
+    const k = (dt / 1000) * SPEED;
+    const vw = innerWidth, vh = innerHeight;
+
+    for (let i = scraps.length - 1; i >= 0; i--) {
+      const s = scraps[i];
+
+      if (!s.dragging) {
+        s.x += s.vx * k;
+        s.y += s.vy * k;
+        s.r += s.vr * k;
+
+        const maxX = vw - s.w - EDGE, maxY = vh - s.h - EDGE;
+        if (s.x < EDGE)      { s.x = EDGE;               s.vx =  Math.abs(s.vx); }
+        if (s.x > maxX)      { s.x = Math.max(EDGE, maxX); s.vx = -Math.abs(s.vx); }
+        if (s.y < EDGE)      { s.y = EDGE;               s.vy =  Math.abs(s.vy); }
+        if (s.y > maxY)      { s.y = Math.max(EDGE, maxY); s.vy = -Math.abs(s.vy); }
+      }
+
+      if (!s.leaving && scenes - s.born > s.life) {
+        s.leaving = true;
+        s.removeAt = scenes + 1000;
+        s.el.classList.add("gone");
+      }
+      if (s.leaving && scenes >= s.removeAt) {
+        s.el.remove();
+        scraps.splice(i, 1);
+        continue;
+      }
+      render(s);
+    }
+
+    const alive = scraps.reduce((n, s) => n + (s.leaving ? 0 : 1), 0);
+    if (scenes >= nextSpawn && alive < MAX_SCRAPS) {
+      spawn();
+      nextSpawn = scenes + rnd(SPAWN_MIN, SPAWN_MAX);
+    }
+  }
+
+  /* ---------- clock ---------- */
+  function tickClock() {
+    const d = new Date();
+    timeEl.textContent = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    dateEl.textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  }
+
+  /* ---------- hint + keys ---------- */
+  function flashHint(text) {
+    hint.textContent = text;
+    hint.classList.add("show");
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => hint.classList.remove("show"), 4000);
+  }
+
+  addEventListener("keydown", e => {
+    if (e.key === " ") {
+      e.preventDefault();
+      paused = !paused;
+      flashHint(paused ? "paused  ·  space to resume" : "running");
+    } else if (e.key === "n" || e.key === "N") {
+      spawn();
+      flashHint("new scrap");
+    } else if (e.key === "f" || e.key === "F") {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.();
+    } else {
+      flashHint(HINT_TEXT);
+    }
+  });
+
+  /* ---------- loop ---------- */
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (!paused) {
+      scenes += dt;
+      step(dt);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- start ---------- */
+  tickClock();
+  setInterval(tickClock, 1000);
+  for (let i = 0; i < 8; i++) spawn();
+  nextSpawn = rnd(SPAWN_MIN, SPAWN_MAX);
+  flashHint(HINT_TEXT);
+  setTimeout(() => hint.classList.remove("show"), 6000);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
