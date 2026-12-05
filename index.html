@@ -13,40 +13,47 @@
     --blue:#2f5bff;
     --font:"Helvetica Neue",Helvetica,Arial,system-ui,-apple-system,"Segoe UI",sans-serif;
   }
+  [hidden]{display:none !important}
   html,body{margin:0;height:100%;overflow:hidden}
   body{font-family:var(--font);color:var(--ink);background:var(--ink);-webkit-font-smoothing:antialiased}
 
   .view{position:fixed;inset:0}
   .view.hidden{display:none !important}
 
-  /* ---------- shapes ---------- */
-  .shape{position:absolute;left:0;top:0;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;width:var(--s,120px);height:var(--s,120px)}
-  .shape.dragging{cursor:grabbing}
-  .shape svg{display:block;width:100%;height:100%;fill:currentColor;pointer-events:none}
-
   /* ---------- setup ---------- */
   #setup{
     background:var(--yellow);color:var(--ink);
     display:grid;place-items:center;padding:clamp(24px,5vw,72px);overflow:auto;
   }
-  .wrap{position:relative;z-index:2;width:min(880px,100%);animation:rise .8s cubic-bezier(.2,1.2,.3,1) both}
+  .wrap{width:min(880px,100%);animation:rise .8s cubic-bezier(.2,1.2,.3,1) both}
   @keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
-  h1{
-    margin:0;font-size:clamp(88px,18vw,250px);font-weight:900;letter-spacing:-.07em;line-height:.82;
-  }
+  h1{margin:0;font-size:clamp(88px,18vw,250px);font-weight:900;letter-spacing:-.07em;line-height:.82}
   .lede{margin:22px 0 34px;font-size:clamp(18px,2vw,24px);font-weight:600;max-width:560px;line-height:1.3}
-  .field{display:block}
-  .field span{display:block;font-size:13px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .field{display:block;margin-bottom:26px}
+  .field > span{display:block;font-size:13px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
   .field em{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none;margin-left:8px;opacity:.6}
-  textarea{
-    width:100%;min-height:200px;resize:vertical;
-    font:700 20px/1.35 var(--font);color:var(--ink);
+  input[type=text]{
+    width:100%;font:700 20px var(--font);color:var(--ink);
     padding:18px 20px;border-radius:28px;border:3px solid var(--ink);background:var(--paper);outline:none;
-    transition:box-shadow .2s, transform .2s;
+    transition:box-shadow .2s;
   }
-  textarea:focus{box-shadow:6px 6px 0 var(--ink)}
+  input[type=text]:focus{box-shadow:6px 6px 0 var(--ink)}
 
-  .row{display:flex;flex-wrap:wrap;gap:20px 26px;align-items:center;justify-content:space-between;margin:26px 0 30px}
+  .logo-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  .file-btn{
+    position:relative;display:inline-block;cursor:pointer;
+    font:800 15px var(--font);color:var(--yellow);background:var(--ink);
+    padding:13px 20px;border-radius:999px;transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .file-btn:hover{transform:scale(1.05)}
+  .file-btn input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+  #logo-preview{height:60px;width:auto;max-width:160px;object-fit:contain;background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:6px}
+  #logo-remove{
+    font:800 15px var(--font);color:var(--ink);background:none;border:3px solid var(--ink);
+    border-radius:999px;padding:10px 16px;cursor:pointer;
+  }
+
+  .row{display:flex;flex-wrap:wrap;gap:20px 26px;align-items:center;justify-content:space-between;margin:6px 0 30px}
   .seg{display:flex;background:var(--ink);border-radius:999px;padding:5px}
   .seg button{
     font:800 15px var(--font);color:var(--paper);background:none;border:0;border-radius:999px;
@@ -75,8 +82,7 @@
 
   /* ---------- board ---------- */
   #board-view{background:var(--ink);color:var(--paper)}
-  #deco{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
-  #board{position:absolute;inset:0;z-index:1;pointer-events:none}
+  #deco{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
   #clock{
     position:absolute;left:50%;top:clamp(36px,8vh,110px);transform:translateX(-50%);
     text-align:center;pointer-events:none;z-index:100;
@@ -86,14 +92,21 @@
     font-size:clamp(14px,1.5vw,18px);font-weight:900;letter-spacing:.01em;padding:8px 18px;border-radius:999px;
   }
   #time{
-    margin-top:18px;font-size:clamp(70px,11vw,190px);font-weight:900;letter-spacing:-.07em;line-height:.85;white-space:nowrap;
-    font-variant-numeric:tabular-nums;
+    margin-top:18px;font-size:clamp(70px,11vw,190px);font-weight:900;letter-spacing:-.07em;line-height:.85;
+    white-space:nowrap;font-variant-numeric:tabular-nums;
   }
+
+  /* shapes: physics bodies, drawn and dragged by script */
+  .shape{position:absolute;left:0;top:0;pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;width:var(--s,120px);height:var(--s,120px)}
+  .shape.dragging{cursor:grabbing}
+  .shape svg{display:block;width:100%;height:100%;fill:currentColor;pointer-events:none}
+  .shape.logo{background:var(--paper);border-radius:28px;padding:calc(var(--s,170px) * .16);box-shadow:0 18px 30px -16px rgba(0,0,0,.6)}
+  .shape.logo img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+
   #ticker{
     position:absolute;left:0;right:0;bottom:0;height:64px;z-index:90;overflow:hidden;
     background:var(--yellow);color:var(--ink);display:flex;align-items:center;
   }
-  #ticker.hidden{display:none}
   .track{display:flex;width:max-content;animation:marquee var(--td,30s) linear infinite}
   .track span{font-size:24px;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;white-space:nowrap;padding:0 22px}
   .track i{width:14px;height:14px;border-radius:50%;background:var(--ink);align-self:center;flex:0 0 auto}
@@ -107,30 +120,7 @@
   }
   #back.show,#back:focus-visible{opacity:1;transform:none}
 
-  .card{
-    position:absolute;left:0;top:0;opacity:0;pointer-events:auto;transition:opacity .8s ease;
-    cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none;will-change:transform;
-  }
-  .card.in{opacity:1}
-  .card.gone{opacity:0;pointer-events:none}
-  .card.dragging{cursor:grabbing}
-  .face{
-    position:relative;width:var(--w,250px);padding:22px 24px 24px;border-radius:26px;
-    background:var(--bg);color:var(--fg);
-    font-size:var(--fs,28px);font-weight:900;line-height:1.02;letter-spacing:-.035em;
-    box-shadow:0 22px 40px -22px rgba(0,0,0,.7);
-    animation:wobble var(--wd,5s) ease-in-out infinite;
-  }
-  .face .txt{display:block;padding-right:34px}
-  .face .g{position:absolute;right:18px;top:18px;width:26px;height:26px;fill:currentColor}
-  .card.in .face{animation:pop .6s cubic-bezier(.34,1.56,.64,1), wobble var(--wd,5s) .6s ease-in-out infinite}
-  @keyframes pop{from{transform:scale(.3) rotate(-14deg)}to{transform:scale(1)}}
-  @keyframes wobble{0%,100%{transform:rotate(calc(var(--tilt,0deg) - 1.2deg))}50%{transform:rotate(calc(var(--tilt,0deg) + 1.2deg))}}
-
-  @media (prefers-reduced-motion: reduce){
-    .face,.shape,.track,.wrap{animation:none !important}
-    .card{transition-duration:.01s}
-  }
+  @media (prefers-reduced-motion: reduce){ .track,.wrap{animation:none !important} }
 </style>
 </head>
 <body>
@@ -147,12 +137,23 @@
 <section id="setup" class="view">
   <div class="wrap">
     <h1>Scraps</h1>
-    <p class="lede">A bold little board for your office screen. Write some notes, pick a pace, and let them fly.</p>
+    <p class="lede">A bold little board for your office screen. Set a banner, add your logo, pick a pace, and let the shapes fly.</p>
 
     <label class="field">
-      <span>Your notes <em>one per line</em></span>
-      <textarea id="messages" spellcheck="false"></textarea>
+      <span>Banner message <em>runs along the bottom</em></span>
+      <input type="text" id="banner" maxlength="140" autocomplete="off" placeholder="e.g. Town hall Friday at 3 · Bring your own mug">
     </label>
+
+    <div class="field">
+      <span>Logo <em>becomes a shape you can throw</em></span>
+      <div class="logo-row">
+        <label class="file-btn">Choose image
+          <input type="file" id="logo" accept="image/*">
+        </label>
+        <img id="logo-preview" alt="Logo preview" hidden>
+        <button type="button" id="logo-remove" hidden>Remove</button>
+      </div>
+    </div>
 
     <div class="row">
       <div class="seg" role="radiogroup" aria-label="Pace" id="speed">
@@ -173,41 +174,29 @@
 
 <section id="board-view" class="view hidden">
   <div id="deco"></div>
-  <div id="board"></div>
   <div id="clock">
     <div id="date"></div>
     <div id="time">--:--</div>
   </div>
   <div id="ticker"><div class="track" id="track"></div></div>
-  <button type="button" id="back" aria-label="Back to setup">Edit notes</button>
+  <button type="button" id="back" aria-label="Back to setup">Edit</button>
 </section>
 
 <script>
 (() => {
   /* ---------- settings ---------- */
   const KEY = "scraps-settings";
-  const DEFAULTS = { messages: [], speed: 1, clock: true };
-  const FACES = [
-    { bg: "#e8ff2e", fg: "#0b0b0b" },
-    { bg: "#ffffff", fg: "#0b0b0b" },
-    { bg: "#2f5bff", fg: "#ffffff" }
-  ];
+  const DEFAULTS = { banner: "", logo: "", speed: 1, clock: true };
   const GLYPHS = ["s-plus", "s-diamond", "s-x", "s-half"];
-  const MAX_CARDS = 9;
-  const SPAWN_MIN = 2800, SPAWN_MAX = 5200;   // ms of scene time between spawns
-  const LIFE_MIN = 25000, LIFE_MAX = 45000;   // ms a card stays before fading
-  const EDGE = 24;
+  const COLORS = ["#e8ff2e", "#ffffff", "#2f5bff"];
+  const TICKER_H = 64;
+  const LOGO_SIZE = 170;
+  const GLYPH_SHAPES = 8;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Sample notes that earlier builds saved into browsers. Dropped on load.
-  const OLD_SAMPLES = ["Hi there 👋", "Stretch your legs!", "You're doing great", "Water break? 💧", "Small wins count"];
-
   function load() {
-    try {
-      const saved = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
-      if (saved.messages.join("\n") === OLD_SAMPLES.join("\n")) saved.messages = [];
-      return saved;
-    } catch { return { ...DEFAULTS }; }
+    try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
+    catch { return { ...DEFAULTS }; }
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
@@ -217,7 +206,6 @@
   /* ---------- elements ---------- */
   const setupView = document.getElementById("setup");
   const boardView = document.getElementById("board-view");
-  const boardEl = document.getElementById("board");
   const decoEl = document.getElementById("deco");
   const clockEl = document.getElementById("clock");
   const timeEl = document.getElementById("time");
@@ -225,7 +213,10 @@
   const tickerEl = document.getElementById("ticker");
   const trackEl = document.getElementById("track");
   const backBtn = document.getElementById("back");
-  const textarea = document.getElementById("messages");
+  const bannerInput = document.getElementById("banner");
+  const logoInput = document.getElementById("logo");
+  const logoPreview = document.getElementById("logo-preview");
+  const logoRemove = document.getElementById("logo-remove");
   const clockToggle = document.getElementById("showClock");
   const speedBtns = [...document.querySelectorAll("#speed button")];
   const startBtn = document.getElementById("start");
@@ -233,22 +224,69 @@
   /* ---------- helpers ---------- */
   const rnd = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const speedFactor = () => settings.speed * (reduceMotion ? 0.35 : 1);
-  const svg = (id, cls) => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const svg = (id) => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${id}"/></svg>`;
+  const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- setup view ---------- */
+  let pendingLogo = "";
+
+  function renderLogoPreview() {
+    logoPreview.src = pendingLogo || "";
+    logoPreview.hidden = !pendingLogo;
+    logoRemove.hidden = !pendingLogo;
+  }
+
   function fillSetup() {
-    textarea.value = settings.messages.join("\n");
+    bannerInput.value = settings.banner;
     clockToggle.checked = !!settings.clock;
     speedBtns.forEach(b => b.classList.toggle("on", Number(b.dataset.v) === settings.speed));
+    pendingLogo = settings.logo;
+    renderLogoPreview();
   }
+
   speedBtns.forEach(b => b.addEventListener("click", () => {
     speedBtns.forEach(x => x.classList.toggle("on", x === b));
   }));
 
+  // Shrink the chosen image so it stays small enough to save and to draw.
+  function shrinkImage(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/png"));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+      img.src = url;
+    });
+  }
+
+  logoInput.addEventListener("change", async () => {
+    const file = logoInput.files && logoInput.files[0];
+    if (!file) return;
+    try { pendingLogo = await shrinkImage(file, 256); }
+    catch { pendingLogo = ""; }
+    logoInput.value = "";
+    renderLogoPreview();
+  });
+
+  logoRemove.addEventListener("click", () => {
+    pendingLogo = "";
+    renderLogoPreview();
+  });
+
   startBtn.addEventListener("click", () => {
-    settings.messages = textarea.value.split("\n").map(s => s.trim()).filter(Boolean);
+    settings.banner = bannerInput.value.trim();
     settings.clock = clockToggle.checked;
+    settings.logo = pendingLogo;
     const picked = speedBtns.find(b => b.classList.contains("on"));
     settings.speed = picked ? Number(picked.dataset.v) : 1;
     save();
@@ -257,7 +295,6 @@
 
   backBtn.addEventListener("click", () => { location.hash = "#setup"; });
 
-  /* ---------- decorative shapes ---------- */
   /* ---------- shapes with physics ---------- */
   const shapes = [];
   const SHAPE_RESTITUTION = 0.85;   // bounciness off walls and each other
@@ -269,19 +306,45 @@
     s.el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) rotate(${s.a.toFixed(2)}deg)`;
   }
 
+  function floorY() {
+    return innerHeight - (settings.banner ? TICKER_H : 0);
+  }
+
+  function makeShapeElement(item) {
+    const el = document.createElement("div");
+    el.className = "shape";
+    el.style.setProperty("--s", item.size + "px");
+    if (item.logo) {
+      el.classList.add("logo");
+      const img = document.createElement("img");
+      img.src = settings.logo;
+      img.alt = "";
+      img.draggable = false;
+      el.appendChild(img);
+    } else {
+      el.style.color = item.color;
+      el.innerHTML = svg(item.glyph);
+    }
+    return el;
+  }
+
   function buildDeco() {
-    const colors = ["#e8ff2e", "#ffffff", "#2f5bff"];
+    decoEl.innerHTML = "";
+    shapes.length = 0;
+
+    const items = [];
+    if (settings.logo) items.push({ logo: true, size: LOGO_SIZE });
+    for (let i = 0; i < GLYPH_SHAPES; i++) {
+      items.push({ glyph: pick(GLYPHS), color: pick(COLORS), size: Math.round(rnd(60, 150)) });
+    }
+
     const vw = innerWidth, vh = innerHeight;
-    for (let i = 0; i < 9; i++) {
-      const el = document.createElement("div");
-      el.className = "shape";
-      el.innerHTML = svg(pick(GLYPHS), "");
-      const size = Math.round(rnd(60, 150));
-      el.style.setProperty("--s", size + "px");
-      el.style.color = pick(colors);
+    for (const item of items) {
+      const el = makeShapeElement(item);
       const s = {
-        el, size, r: size * 0.42,
-        x: rnd(0, Math.max(0, vw - size)), y: rnd(0, Math.max(0, vh - size)),
+        el, size: item.size, r: item.size * 0.42,
+        x: rnd(0, Math.max(0, vw - item.size)),
+        y: rnd(0, Math.max(0, vh - item.size)),
         vx: rnd(-60, 60), vy: rnd(-60, 60),
         a: rnd(-40, 40), va: rnd(-30, 30),
         dragging: false, ox: 0, oy: 0, trail: []
@@ -329,12 +392,12 @@
     }
   }
 
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
   function stepShapes(dt) {
-    const k = dt / 1000;
-    const vw = innerWidth, vh = innerHeight;
-    const damp = Math.pow(1 - SHAPE_DRAG, k);
+    const k = (dt / 1000) * speedFactor();
+    const realK = dt / 1000;
+    const vw = innerWidth;
+    const floor = floorY();
+    const damp = Math.pow(1 - SHAPE_DRAG, realK);
 
     // integrate
     for (const s of shapes) {
@@ -376,7 +439,7 @@
         b.x += nx * overlap * (ib / sum);
         b.y += ny * overlap * (ib / sum);
 
-        // bounce: impulse along the normal, if they are moving toward each other
+        // bounce: impulse along the normal if they are moving toward each other
         const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
         const vn = rvx * nx + rvy * ny;
         if (vn < 0) {
@@ -391,10 +454,11 @@
       }
     }
 
-    // walls
+    // walls: left, right, top, and the banner along the bottom
     for (const s of shapes) {
       if (s.dragging) continue;
-      const maxX = Math.max(0, vw - s.size), maxY = Math.max(0, vh - s.size);
+      const maxX = Math.max(0, vw - s.size);
+      const maxY = Math.max(0, floor - s.size);
       if (s.x < 0)    { s.x = 0;    s.vx =  Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
       if (s.x > maxX) { s.x = maxX; s.vx = -Math.abs(s.vx) * SHAPE_RESTITUTION; s.va *= 0.8; }
       if (s.y < 0)    { s.y = 0;    s.vy =  Math.abs(s.vy) * SHAPE_RESTITUTION; s.va *= 0.8; }
@@ -403,147 +467,16 @@
     }
   }
 
+  /* ---------- banner ---------- */
   function buildTicker() {
-    const msgs = settings.messages;
-    tickerEl.classList.toggle("hidden", !msgs.length);
-    if (!msgs.length) { trackEl.innerHTML = ""; return; }
-    const unit = msgs.map(m => `<span>${escapeHtml(m)}</span><i></i>`).join("");
+    const text = settings.banner;
+    tickerEl.hidden = !text;
+    if (!text) { trackEl.innerHTML = ""; return; }
+    const unit = `<span>${escapeHtml(text)}</span><i></i>`.repeat(4);
     trackEl.innerHTML = unit + unit;
-    trackEl.style.setProperty("--td", Math.max(18, msgs.join("").length * 0.45) + "s");
-  }
-  function escapeHtml(s) {
-    return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
-  /* ---------- scene state ---------- */
-  const cards = [];
-  let scenes = 0;          // scene clock in ms; freezes while paused
-  let paused = false;
-  let nextSpawn = 0;
-  let z = 10;
-  let boardActive = false;
-
-  function topBound() {
-    return Math.max(EDGE, settings.clock ? clockEl.getBoundingClientRect().bottom + 28 : EDGE);
-  }
-
-  function render(c) {
-    c.el.style.transform =
-      `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0) rotate(${c.r.toFixed(2)}deg)`;
-  }
-
-  function createCardElement() {
-    const f = pick(FACES);
-    const el = document.createElement("div");
-    el.className = "card";
-    const face = document.createElement("div");
-    face.className = "face";
-    face.style.setProperty("--w", Math.round(rnd(230, 300)) + "px");
-    face.style.setProperty("--fs", Math.round(rnd(24, 32)) + "px");
-    face.style.setProperty("--bg", f.bg);
-    face.style.setProperty("--fg", f.fg);
-    face.style.setProperty("--tilt", rnd(-4, 4).toFixed(1) + "deg");
-    face.style.setProperty("--wd", rnd(4, 7).toFixed(1) + "s");
-    face.innerHTML = `<span class="txt">${escapeHtml(pick(settings.messages))}</span>${svg(pick(GLYPHS), "g")}`;
-    el.appendChild(face);
-    return el;
-  }
-
-  function spawn() {
-    if (!settings.messages.length) return;
-    const el = createCardElement();
-    boardEl.appendChild(el);
-    const w = el.offsetWidth, h = el.offsetHeight;
-    const vw = innerWidth, vh = innerHeight;
-    const top = topBound();
-
-    const c = {
-      el, w, h,
-      x: rnd(EDGE, Math.max(EDGE, vw - w - EDGE)),
-      y: rnd(top, Math.max(top, vh - h - EDGE)),
-      r: rnd(-4, 4),
-      vx: rnd(-8, 8), vy: rnd(-5, 5), vr: rnd(-0.5, 0.5),
-      born: scenes, life: rnd(LIFE_MIN, LIFE_MAX),
-      leaving: false, removeAt: 0,
-      dragging: false, ox: 0, oy: 0
-    };
-    cards.push(c);
-    render(c);
-    el.style.zIndex = ++z;
-
-    el.addEventListener("pointerdown", e => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
-      c.dragging = true;
-      c.ox = e.clientX - c.x;
-      c.oy = e.clientY - c.y;
-      el.classList.add("dragging");
-      el.style.zIndex = ++z;
-      el.setPointerCapture(e.pointerId);
-      e.preventDefault();
-    });
-    el.addEventListener("pointermove", e => {
-      if (!c.dragging) return;
-      c.x = e.clientX - c.ox;
-      c.y = e.clientY - c.oy;
-      render(c);
-    });
-    const release = () => {
-      if (!c.dragging) return;
-      c.dragging = false;
-      el.classList.remove("dragging");
-      c.vx = rnd(-5, 5);
-      c.vy = rnd(-3, 3);
-    };
-    el.addEventListener("pointerup", release);
-    el.addEventListener("pointercancel", release);
-
-    requestAnimationFrame(() => el.classList.add("in"));
-  }
-
-  function clearCards() {
-    for (const c of cards) c.el.remove();
-    cards.length = 0;
-  }
-
-  function step(dt) {
-    stepShapes(dt);
-    const k = (dt / 1000) * speedFactor();
-    const vw = innerWidth, vh = innerHeight;
-
-    for (let i = cards.length - 1; i >= 0; i--) {
-      const c = cards[i];
-
-      if (!c.dragging) {
-        c.x += c.vx * k;
-        c.y += c.vy * k;
-        c.r += c.vr * k;
-
-        const minY = topBound();
-        const maxX = vw - c.w - EDGE, maxY = Math.max(minY, vh - c.h - EDGE);
-        if (c.x < EDGE) { c.x = EDGE;                 c.vx =  Math.abs(c.vx); }
-        if (c.x > maxX) { c.x = Math.max(EDGE, maxX); c.vx = -Math.abs(c.vx); }
-        if (c.y < minY) { c.y = minY;                 c.vy =  Math.abs(c.vy); }
-        if (c.y > maxY) { c.y = maxY;                 c.vy = -Math.abs(c.vy); }
-      }
-
-      if (!c.leaving && scenes - c.born > c.life) {
-        c.leaving = true;
-        c.removeAt = scenes + 1000;
-        c.el.classList.add("gone");
-      }
-      if (c.leaving && scenes >= c.removeAt) {
-        c.el.remove();
-        cards.splice(i, 1);
-        continue;
-      }
-      render(c);
-    }
-
-    const alive = cards.reduce((n, c) => n + (c.leaving ? 0 : 1), 0);
-    if (scenes >= nextSpawn && alive < MAX_CARDS) {
-      spawn();
-      nextSpawn = scenes + rnd(SPAWN_MIN, SPAWN_MAX);
-    }
+    // about 80px per second, measured from a rough width estimate
+    const approxWidth = (text.length * 17 + 50) * 4;
+    trackEl.style.setProperty("--td", Math.max(12, approxWidth / 80).toFixed(1) + "s");
   }
 
   /* ---------- clock ---------- */
@@ -554,27 +487,26 @@
   }
 
   /* ---------- views ---------- */
+  let boardActive = false;
+  let paused = false;
+
   function showRoute() {
     const playing = location.hash === "#play";
     if (playing && !boardActive) {
       boardActive = true;
-      clearCards();
+      buildDeco();
       buildTicker();
       clockEl.style.display = settings.clock ? "" : "none";
       setupView.classList.add("hidden");
       boardView.classList.remove("hidden");
-      nextSpawn = scenes;
-      for (let i = 0; i < 5; i++) spawn();
-      nextSpawn = scenes + rnd(SPAWN_MIN, SPAWN_MAX);
-    } else if (!playing && boardActive) {
-      boardActive = false;
-      clearCards();
-      boardView.classList.add("hidden");
-      setupView.classList.remove("hidden");
-      fillSetup();
     } else if (!playing) {
-      setupView.classList.remove("hidden");
+      if (boardActive) {
+        boardActive = false;
+        decoEl.innerHTML = "";
+        shapes.length = 0;
+      }
       boardView.classList.add("hidden");
+      setupView.classList.remove("hidden");
       fillSetup();
     }
   }
@@ -593,7 +525,6 @@
   addEventListener("keydown", e => {
     if (!boardActive) return;
     if (e.key === " ") { e.preventDefault(); paused = !paused; }
-    else if (e.key === "n" || e.key === "N") { spawn(); }
     else if (e.key === "f" || e.key === "F") {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen?.();
@@ -606,15 +537,11 @@
   function frame(now) {
     const dt = Math.min(64, now - last);
     last = now;
-    if (boardActive && !paused) {
-      scenes += dt;
-      step(dt);
-    }
+    if (boardActive && !paused) stepShapes(dt);
     requestAnimationFrame(frame);
   }
 
   /* ---------- start ---------- */
-  buildDeco();
   fillSetup();
   tickClock();
   setInterval(tickClock, 1000);
